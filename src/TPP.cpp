@@ -20,8 +20,9 @@ int main() {
   ifstream coef("../data/noise_K.csv");
   ifstream mP("../data/noise_mP.csv");
   ifstream S0("../data/noise_S0_ens.csv");
+  ifstream noise_dY("../data/noise_dY.csv");
 
-  if (!net.is_open() || !coef.is_open() || !mP.is_open() || !S0.is_open()) {
+  if (!net.is_open() || !coef.is_open() || !mP.is_open() || !S0.is_open() || !noise_dY.is_open()) {
     cout << "Error opening file!" << endl;
     return 1;
   }
@@ -72,6 +73,22 @@ int main() {
     mean[i] = sum / size;
   }
 
+  double y[24][30];
+  for (int i = 0; i < 24; i++){
+    j = 0;
+    while (j < size) {
+      double dY = readValue(noise_dY);
+
+      y[i][j] = mean[i] + 0.3 * dY;
+      j++;
+    }
+
+    noise_dY.clear();
+    noise_dY.seekg(0);
+  }
+
+
+
   double spread[24];
   for (int i = 0; i <= 23; i++) {
     double sumSq = 0;
@@ -93,6 +110,7 @@ int main() {
   coef.close();
   mP.close();
   S0.close();
+  noise_dY.close();
 
   ofstream output("../evals/results.csv");
   output << "time,mean,spread\n";
@@ -114,6 +132,19 @@ int main() {
     matrix << endl;
   }
   matrix.close();
+
+
+  ofstream obs("../evals/obs.csv");
+  for (int i = 0; i <= 23; i++) {
+    for (int j = 0; j < size; j++) {
+      obs << fixed << setprecision(2) << y[i][j];
+
+      if (j < size - 1)
+        obs << ",";
+    }
+    obs << endl;
+  }
+  obs.close();
 
   return 0;
 }
