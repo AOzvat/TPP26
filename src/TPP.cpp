@@ -87,16 +87,65 @@ int main() {
     noise_dY.seekg(0);
   }
 
-
-
   double spread[24];
+  double covar[24];
   for (int i = 0; i <= 23; i++) {
     double sumSq = 0;
     for (int j = 0; j < size; j++) {
       double diff = ensemble[i][j] - mean[i];
       sumSq += diff * diff;
     }
+    covar[i] = sumSq / (size - 1);
     spread[i] = sqrt(sumSq / (size - 1));
+  }
+
+  double R[24]; 		// Sum(yy)
+  for (int i = 0; i <= 23; i++) {
+    double sumY = 0;
+    for (int j = 0; j < size; j++) {
+      sumY += y[i][j];
+    }
+    double meanY = sumY / size;
+
+    double sumSqY = 0;
+    for (int j = 0; j < size; j++) {
+      double diff = y[i][j] - meanY;
+      sumSqY += diff * diff;
+    }
+    R[i] = sumSqY / (size - 1);
+  }
+
+  double kalman[24];
+  for (int i = 0; i < 24; i++) {
+    kalman[i] = covar[i] / (covar[i] + R[i]);
+  }
+
+  double upd[24][size];
+  for (int i = 0; i < 24; i++) {
+    for (int j = 0; j < size; j++) {
+      upd[i][j] = ensemble[i][j] + kalman[i] * (y[i][j]-ensemble[i][j]);
+    }
+  }
+
+  double mean_upd[24];
+  for (int i = 0; i <= 23; i++) {
+    double sum = 0;
+    for (int j = 0; j < size; j++) {
+      sum += upd[i][j];
+    }
+    mean_upd[i] = sum / size;
+  }
+
+  double spread_upd[24];
+  double covar_upd[24];
+  for (int i = 0; i <= 23; i++) {
+    double sumSq = 0;
+    for (int j = 0; j < size; j++) {
+      double diff_upd = upd[i][j] - mean_upd[i];
+      sumSq += diff_upd * diff_upd;
+    }
+    covar_upd[i] = sumSq / (size - 1);
+    spread_upd[i] = sqrt(sumSq / (size - 1));
   }
 
   cout << fixed << setprecision(3);
@@ -121,6 +170,15 @@ int main() {
   }
   output.close();
 
+  ofstream output_upd("../evals/results_upd.csv");
+  output_upd << "time,mean,spread\n";
+
+  for (int i = 0; i <= 23; i++) {
+    output_upd << i + 1 << "," << fixed << setprecision(6) << mean_upd[i] << ","
+               << spread_upd[i] << "\n";
+  }
+  output_upd.close();
+
   ofstream matrix("../evals/matrix.csv");
   for (int i = 0; i <= 23; i++) {
     for (int j = 0; j < size; j++) {
@@ -133,6 +191,18 @@ int main() {
   }
   matrix.close();
 
+  ofstream matrix_upd("../evals/matrix_upd.csv");
+  for (int i = 0; i <= 23; i++) {
+    for (int j = 0; j < size; j++) {
+      matrix_upd << fixed << setprecision(2) << upd[i][j];
+
+      if (j < size - 1)
+        matrix_upd << ",";
+    }
+    matrix_upd << endl;
+  }
+  matrix_upd.close();
+  
 
   ofstream obs("../evals/obs.csv");
   for (int i = 0; i <= 23; i++) {
@@ -144,6 +214,7 @@ int main() {
     }
     obs << endl;
   }
+
   obs.close();
 
   return 0;
