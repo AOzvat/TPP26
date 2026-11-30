@@ -120,7 +120,7 @@ int main() {
     kalman[i] = covar[i] / (covar[i] + R[i]);
   }
 
-  double upd[24][size];
+  double upd[24][30];
   for (int i = 0; i < 24; i++) {
     for (int j = 0; j < size; j++) {
       upd[i][j] = ensemble[i][j] + kalman[i] * (y[i][j]-ensemble[i][j]);
