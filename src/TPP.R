@@ -1,5 +1,4 @@
-setwd(getwd())
-
+setwd("C:/C++/tpp_26/TPP26/src")
 
 #Read values
 noise_K <- read.csv("../data/noise_K.csv", header = FALSE)
@@ -8,6 +7,7 @@ noise_S0 <- read.csv("../data/noise_S0_ens.csv", header = FALSE)
 PE <- read.csv("../data/P-ET.csv", header = FALSE)
 ensemble <- read.csv("../evals/matrix.csv", header = FALSE)
 ensemble_upd <- read.csv("../evals/matrix_upd.csv", header = FALSE)
+obs <- read.csv("../evals/obs.csv", header = FALSE)
 
 
 # Check dimensions
@@ -203,6 +203,32 @@ matplot(1:23, runoff_matrix_upd,
 lines(1:23, rowMeans(runoff_matrix_upd), col = "red", lwd = 3)
 legend("topright",
        legend = c("Ensemble members", "Mean"),
+       col = c("blue", "red"),
+       lty = 1,
+       lwd = c(1, 3))
+
+
+
+
+
+obs_matrix <- as.matrix(obs)
+time <- 0:23
+mean_S <- rowMeans(obs_matrix)
+
+matplot(time, obs_matrix,
+        type = "l",
+        lty = 1,
+        col = rgb(0, 0, 1, 0.25),
+        main = "Obs",
+        xlab = "Time step",
+        ylab = "y")
+
+lines(time, mean_S,
+      col = "red",
+      lwd = 3)
+
+legend("topright",
+       legend = c("Observations", "Mean"),
        col = c("blue", "red"),
        lty = 1,
        lwd = c(1, 3))
