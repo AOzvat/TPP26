@@ -13,6 +13,9 @@ Release/
 *.so
 *.dylib
 *.dll
+*.pdb
+*.ilk
+*.json
 
 .Rproj.user/
 .Rhistory

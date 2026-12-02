@@ -11,7 +11,7 @@ double readValue(ifstream &file) {
   if (file.peek() == ',') {
     file.ignore();
   }
-
+  
   return value;
 }
 
