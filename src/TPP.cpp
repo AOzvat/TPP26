@@ -47,7 +47,7 @@ int main() {
 
     initial[j] = 2.0 + 6.0 * noiseS0;
     K[j] = 0.01 + coef_value * 0.98;
-    mP_values[j] = 0.7 + 0.6 * mP_value;
+    mP_values[j] = 0.8 + 0.4 * mP_value;
     warm_initial[j] = initial[j];
   }
 

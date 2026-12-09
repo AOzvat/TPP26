@@ -20,7 +20,7 @@ dim(ensemble)
 
 # 1. P-E
 PE_values <- rep(as.numeric(PE[[1]])[1:12], 2)      # repeat the first 12 values
-mP_values <- 0.7 + 0.6 * as.numeric(noise_mP[1, ])
+mP_values <- 0.8 + 0.4 * as.numeric(noise_mP[1, ])
 
 input_matrix <- outer(PE_values, mP_values, "*")
 matplot(1:24, input_matrix,
