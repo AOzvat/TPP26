@@ -11,8 +11,7 @@ bool readValue(ifstream &file, double &value) {
   return true;
 }
 
-bool loadInputs(double noiseS0[], double noiseK[], double noiseMP[],
-                double PE[], double noise_dY[][N_ENS]) {
+bool loadInputs(double noiseS0[], double noiseK[], double noiseMP[],double PE[], double noise_dY[][N_ENS]) {
   ifstream net("data/P-ET.csv");
   ifstream coef("data/noise_K.csv");
   ifstream mP("data/noise_mP.csv");

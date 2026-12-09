@@ -1,5 +1,3 @@
-// main.cpp (DEBUG version)
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 
@@ -15,14 +13,11 @@ int main() {
   cout << "START" << endl;
 
   // check that input files are visible from here
-  const char *files[] = {"data/P-ET.csv", "data/noise_K.csv", "data/noise_mP.csv",
-                         "data/noise_S0_ens.csv", "data/noise_dY.csv"};
+  const char *files[] = {"data/P-ET.csv", "data/noise_K.csv", "data/noise_mP.csv","data/noise_S0_ens.csv", "data/noise_dY.csv"};
   for (const char *f : files) {
     ifstream test(f);
     cout << f << (test.is_open() ? "  OK" : "  NOT FOUND") << endl;
   }
-  cout << "evals folder: "
-       << (filesystem::exists("evals") ? "exists" : "MISSING") << endl;
 
   // ---- 1. load ----
   cout << "[1] loading inputs..." << endl;
@@ -41,6 +36,17 @@ int main() {
   initEnsemble(noiseS0, noiseK, noiseMP, initial, K, mP_values);
   spinUp(initial, mP_values, K, PE, warm_initial);
 
+  /*  for (int i = 0; i < N_ENS; i++) {
+      cout << initial[i] << " ";
+    }
+    cout << endl;
+    cout << endl;
+    for (int i = 0; i < N_ENS; i++) {
+      cout << warm_initial[i] << " ";
+    }
+    cout << endl;
+  */
+  
   double ensemble[N_STEPS][N_ENS], ensemble_warm[N_STEPS][N_ENS];
   runModel(initial,      mP_values, K, PE, ensemble);
   runModel(warm_initial, mP_values, K, PE, ensemble_warm);

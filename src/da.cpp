@@ -15,7 +15,7 @@ void runEnKF(const double warm_initial[], const double mP_values[], const double
     // 2) Kalman gain
     double covar = variance(prediction, N_ENS);   // forecast variance
     double R     = variance(y[i], N_ENS);         // observation variance
-    double kalman = (covar + R > 0) ? covar / (covar + R) : 0;
+    double kalman = covar / (covar + R);
 
     // 3) update
     for (int j = 0; j < N_ENS; j++)

@@ -9,32 +9,30 @@ void initEnsemble(const double noiseS0[], const double noiseK[], const double no
   }
 }
 
-// run one full year so the ensemble "forgets" the random start
-void spinUp(const double initial[], const double mP_values[], const double K[],
-            const double PE[], double warm_initial[]) {
+// run one full time range so the ensemble "forgets" the random start
+void spinUp(const double initial[], const double mP_values[], const double K[], const double PE[], double warm_initial[]) {
   for (int j = 0; j < N_ENS; j++) warm_initial[j] = initial[j];
 
-  for (int i = 0; i < N_WU; i++)
+  for (int i = 0; i < N_WARMUP; i++)
     for (int j = 0; j < N_ENS; j++)
       warm_initial[j] = (warm_initial[j] + mP_values[j] * PE[i]) / (1 + K[j]);
 }
 
 // used for BOTH ensemble (start = initial) and ensemble_warm (start = warm_initial)
-void runModel(const double start[], const double mP_values[], const double K[],
-              const double PE[], double out[][N_ENS]) {
+void runModel(const double start[], const double mP_values[], const double K[], const double PE[], double out[][N_ENS]) {
   for (int i = 0; i < N_STEPS; i++) {
-    double net_value = PE[i];
     for (int j = 0; j < N_ENS; j++) {
       double S = (i == 0) ? start[j] : out[i - 1][j];
-      out[i][j] = (S + mP_values[j] * net_value) / (1 + K[j]);
+      out[i][j] = (S + mP_values[j] * PE[i]) / (1 + K[j]);
     }
   }
 }
 
 void makeSyntheticTruth(const double PE[], double S_obs[]) {
   double S = 8.0;
+  double K = 0.2;
   for (int i = 0; i < N_STEPS; i++) {
-    S = (S + PE[i]) / (1 + 0.2);
+    S = (S + PE[i]) / (1 + K);
     S_obs[i] = S;
   }
 }
