@@ -4,15 +4,16 @@
 #include <iostream>
 using namespace std;
 
-double readValue(ifstream &file) {
-  double value;
-  file >> value;
+bool readValue(ifstream &file, double &value) {
+  if(!(file >> value)){
+    return false;
+  }
 
   if (file.peek() == ',') {
     file.ignore();
   }
   
-  return value;
+  return true;
 }
 
 int main() {
@@ -23,112 +24,148 @@ int main() {
   ifstream noise_dY("../data/noise_dY.csv");
 
   if (!net.is_open() || !coef.is_open() || !mP.is_open() || !S0.is_open() || !noise_dY.is_open()) {
-    cout << "Error opening file!" << endl;
+    std::cout << "Error opening file!" << endl;
     return 1;
   }
 
+  const int size = 30;
   double ensemble[24][30];
-  int j = 0;
+  double ensemble_warm[24][30]; 
+  double upd[24][30];
 
-  while (S0) {
-    double noiseS0 = readValue(S0);
-    ensemble[0][j] = 2.0 + 6.0 * noiseS0;
-    j++;
-  }
+  double initial[30], warm_initial[30];
+  double K[30], mP_values[30];
+  double PE[12];
 
-  int size = j;
+  for(int j = 0; j < size; j++){
+    double noiseS0, coef_value, mP_value;
 
-  double net_value;
-
-  for (int i = 1; i <= 23; i++) {
-
-    if (!(net >> net_value)) {
-      cout << "Not enough P-E values!" << endl;
+    if(!readValue(S0, noiseS0) || !readValue(coef, coef_value) || !readValue(mP, mP_value)) {
+      std::cout << "Error reading ensemble inputs!" << endl;
       return 1;
     }
-    j = 0;
 
-    while (j < size) {
-      double coef_value = readValue(coef);
-      double mP_value = readValue(mP);
-
-      double K = 0.01 + coef_value * 0.98;
-
-      ensemble[i][j] = (ensemble[i - 1][j] + mP_value * net_value) / (1 + K);
-
-      j++;
-    }
-    coef.clear();
-    coef.seekg(0);
-    mP.clear();
-    mP.seekg(0);
+    initial[j] = 2.0 + 6.0 * noiseS0;
+    K[j] = 0.01 + coef_value * 0.98;
+    mP_values[j] = 0.7 + 0.6 * mP_value;
+    warm_initial[j] = initial[j];
   }
 
-  double mean[24];
-  for (int i = 0; i <= 23; i++) {
+  for(int i = 0; i < 12; i++){
+    if(!(net >> PE[i])){
+      std::cout << "Not enough P-E values!" << endl;
+      return 1;
+    }
+  }
+
+
+  for(int i = 0; i < 12; i++){
+    for(int j = 0; j < size; j++){
+      warm_initial[j] = (warm_initial[j] + mP_values[j] * PE[i]) / (1 + K[j]);
+    }
+  }
+
+  
+
+  for (int i = 0; i < 24; i++) {
+    double net_value = PE[i % 12];
+
+    for(int j = 0; j < size; j++) {
+
+      double S = (i == 0) ? initial[j] : ensemble[i - 1][j];
+      double S_warm = (i == 0) ? warm_initial[j] : ensemble_warm[i - 1][j];
+      
+      ensemble[i][j] = (S + mP_values[j] * net_value) / (1 + K[j]);
+      ensemble_warm[i][j] = (S_warm + mP_values[j] * net_value) / (1 + K[j]);
+    }
+  }
+
+  double S_obs[24];
+  double S = 8.0;
+  for (int i = 0; i < 24; i++) {
+    S = (S + PE[i % 12]) / (1 + 0.2);
+    S_obs[i] = S;
+  }
+
+  double y[24][30];
+  for(int i = 0; i < 24; i++) {
+    for(int j = 0; j < size; j++) {
+      double dY;
+      if (!readValue(noise_dY, dY)) {
+        std::cout << "Error reading noise_dY!" << endl;
+        return 1;
+      }
+
+      y[i][j] = S_obs[i] + S_obs[i] * 0.3 * dY;
+
+    }
+  }
+
+  double covar[24];
+  double R[24];
+  double kalman[24];
+  for(int i = 0; i < 24; i++) {
+    double prediction[30];
+    double sum = 0;
+    for (int j = 0; j < size; j++) {
+      double S_prev = (i == 0) ? warm_initial[j] : upd[i - 1][j];
+      prediction[j] = (S_prev + mP_values[j] * PE[i % 12]) / (1 + K[j]);
+      sum += prediction[j];
+    }
+
+    double mean_pred = sum / size;
+
+    double sumSq = 0;
+
+    for(int j = 0; j < size; j++) {
+      double diff = prediction[j] - mean_pred;
+      sumSq += diff * diff;
+    }
+
+    covar[i] = sumSq / (size - 1);
+
+    double sumY = 0;
+
+    for(int j = 0; j < size; j++) {
+      sumY += y[i][j];
+    }
+
+    double meanY = sumY / size;
+
+    double sumSqY = 0;
+
+    for(int j = 0; j < size; j++) {
+      double diff = y[i][j] - meanY;
+      sumSqY += diff * diff;
+    }
+
+    R[i] = sumSqY / (size - 1);
+    kalman[i] = (covar[i] + R[i] > 0) ? covar[i] / (covar[i] + R[i]) : 0;
+
+    for(int j = 0; j < size; j++) {
+      upd[i][j] = prediction[j] + kalman[i] * (y[i][j] - prediction[j]);
+    }
+  }
+
+
+  double mean[24]; 
+  double spread[24];
+  for(int i = 0; i < 24; i++) {
     double sum = 0;
     for (int j = 0; j < size; j++) {
       sum += ensemble[i][j];
     }
     mean[i] = sum / size;
-  }
-
-  double y[24][30];
-  for (int i = 0; i < 24; i++){
-    j = 0;
-    while (j < size) {
-      double dY = readValue(noise_dY);
-
-      y[i][j] = mean[i] + 0.3 * dY;
-      j++;
-    }
-
-    noise_dY.clear();
-    noise_dY.seekg(0);
-  }
-
-  double spread[24];
-  double covar[24];
-  for (int i = 0; i <= 23; i++) {
     double sumSq = 0;
     for (int j = 0; j < size; j++) {
       double diff = ensemble[i][j] - mean[i];
       sumSq += diff * diff;
     }
-    covar[i] = sumSq / (size - 1);
     spread[i] = sqrt(sumSq / (size - 1));
   }
 
-  double R[24]; 		// Sum(yy)
-  for (int i = 0; i <= 23; i++) {
-    double sumY = 0;
-    for (int j = 0; j < size; j++) {
-      sumY += y[i][j];
-    }
-    double meanY = sumY / size;
-
-    double sumSqY = 0;
-    for (int j = 0; j < size; j++) {
-      double diff = y[i][j] - meanY;
-      sumSqY += diff * diff;
-    }
-    R[i] = sumSqY / (size - 1);
-  }
-
-  double kalman[24];
-  for (int i = 0; i < 24; i++) {
-    kalman[i] = covar[i] / (covar[i] + R[i]);
-  }
-
-  double upd[24][30];
-  for (int i = 0; i < 24; i++) {
-    for (int j = 0; j < size; j++) {
-      upd[i][j] = ensemble[i][j] + kalman[i] * (y[i][j]-ensemble[i][j]);
-    }
-  }
-
   double mean_upd[24];
-  for (int i = 0; i <= 23; i++) {
+  for(int i = 0; i <= 23; i++) {
     double sum = 0;
     for (int j = 0; j < size; j++) {
       sum += upd[i][j];
@@ -138,7 +175,7 @@ int main() {
 
   double spread_upd[24];
   double covar_upd[24];
-  for (int i = 0; i <= 23; i++) {
+  for(int i = 0; i <= 23; i++) {
     double sumSq = 0;
     for (int j = 0; j < size; j++) {
       double diff_upd = upd[i][j] - mean_upd[i];
@@ -148,10 +185,12 @@ int main() {
     spread_upd[i] = sqrt(sumSq / (size - 1));
   }
 
-  cout << fixed << setprecision(3);
-  cout << setw(3) << "i" << setw(9) << "mean" << setw(9) << "spread" << endl;
-  for (int i = 0; i <= 23; i++) {
-    cout << setw(3) << i + 1 << setw(9) << mean[i] << setw(9) << spread[i]
+
+
+  std::cout << fixed << setprecision(3);
+  std::cout << setw(3) << "i" << setw(9) << "mean" << setw(9) << "spread" << endl;
+  for(int i = 0; i <= 23; i++) {
+    std::cout << setw(3) << i + 1 << setw(9) << mean[i] << setw(9) << spread[i]
          << endl;
   }
 
@@ -216,6 +255,24 @@ int main() {
   }
 
   obs.close();
+
+  ofstream matrix_warm("../evals/matrix_warm.csv");
+  for (int i = 0; i < 24; i++) {
+    for (int j = 0; j < size; j++) {
+      matrix_warm << fixed << setprecision(2) << ensemble_warm[i][j];
+      if (j < size - 1)
+        matrix_warm << ",";
+    }
+    matrix_warm << endl;
+  }
+  matrix_warm.close();
+
+  ofstream synthetic("../evals/synthetic.csv");
+  synthetic << "time,S_obs\n";
+  for (int i = 0; i < 24; i++) {
+    synthetic << i + 1 << "," << fixed << setprecision(6) << S_obs[i] << endl;
+  }
+  synthetic.close();
 
   return 0;
 }

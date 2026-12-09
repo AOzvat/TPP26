@@ -19,17 +19,17 @@ dim(ensemble)
 
 
 # 1. P-E
-PE_values <- as.numeric(PE[[1]])[1:23]      # only the first 23 values, the model uses 23 steps
-mP_values <- as.numeric(noise_mP[1, ])
+PE_values <- rep(as.numeric(PE[[1]])[1:12], 2)      # repeat the first 12 values
+mP_values <- 0.7 + 0.6 * as.numeric(noise_mP[1, ])
 
 input_matrix <- outer(PE_values, mP_values, "*")
-matplot(1:23, input_matrix,
+matplot(1:24, input_matrix,
         type = "l", lty = 1,
         col = rgb(0, 0, 1, 0.25),
         main = "mP * (P-E)",
         xlab = "Time step", ylab = "value")
 
-lines(1:23, rowMeans(input_matrix), col = "red", lwd = 3)
+lines(1:24, rowMeans(input_matrix), col = "red", lwd = 3)
 legend("topright",
        legend = c("Ensemble members", "Mean"),
        col = c("blue", "red"),
@@ -39,7 +39,7 @@ legend("topright",
 
 # 2. Storage S
 ensemble_matrix <- as.matrix(ensemble)
-time <- 0:23
+time <- 1:24
 mean_S <- rowMeans(ensemble_matrix)
 
 matplot(time, ensemble_matrix,
@@ -63,16 +63,16 @@ legend("topright",
 
 # 3. Runoff R
 K_values <- 0.01 + 0.98 * as.numeric(noise_K[1, ])
-S_now <- ensemble_matrix[2:24, ]
+S_now <- ensemble_matrix
 runoff_matrix <- sweep(S_now, 2, K_values, "*")
 
-matplot(1:23, runoff_matrix,
+matplot(1:24, runoff_matrix,
         type = "l", lty = 1,
         col = rgb(0, 0, 1, 0.25),
         main = "Runoff K * S",
         xlab = "Time step", ylab = "R")
 
-lines(1:23, rowMeans(runoff_matrix), col = "red", lwd = 3)
+lines(1:24, rowMeans(runoff_matrix), col = "red", lwd = 3)
 legend("topright",
        legend = c("Ensemble members", "Mean"),
        col = c("blue", "red"),
