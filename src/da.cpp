@@ -1,4 +1,3 @@
-// assim.cpp
 #include "da.h"
 #include "stats.h"
 
@@ -10,7 +9,7 @@ void runEnKF(const double warm_initial[], const double mP_values[], const double
     double prediction[N_ENS];
     for (int j = 0; j < N_ENS; j++) {
       double S_prev = (i == 0) ? warm_initial[j] : upd[i - 1][j];
-      prediction[j] = (S_prev + mP_values[j] * PE[i % N_PE]) / (1 + K[j]);
+      prediction[j] = (S_prev + mP_values[j] * PE[i]) / (1 + K[j]);
     }
 
     // 2) Kalman gain
