@@ -76,7 +76,7 @@ File paths in the code are relative (`data/...`, `evals/...`), so **the program 
 
 ```bash
 # from the TPP26 root
-clang++ -std=c++17 -g src/main.cpp src/io.cpp src/da.cpp src/model.cpp src/stats.cpp -o src/result
+clang++ -g src/main.cpp src/io.cpp src/da.cpp src/model.cpp src/stats.cpp -o src/result
 ./src/result
 ```
 
